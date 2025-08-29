@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Benopoly — Rock & Goal (Father's Day)</title>
+  <style>
+    :root{ --bg:#0d1117; --panel:#121420; --accent:#6ee7ff; --accent2:#ff6b8a; --muted:#9aa0b4; --text:#eef2ff }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0; background:linear-gradient(180deg,#071018 0%,#0d1117 100%); color:var(--text); font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial; display:flex; flex-direction:column; align-items:center; padding:16px}
+    header{width:100%; max-width:1200px; display:flex; align-items:center; justify-content:space-between; gap:12px}
+    h1{margin:0; font-size:clamp(18px,3vw,28px)}
+    .wrap{width:100%; max-width:1200px; display:grid; grid-template-columns:360px 1fr; gap:16px; margin-top:12px}
+    @media (max-width:980px){ .wrap{grid-template-columns:1fr} }
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:14px; padding:14px; border:1px solid rgba(255,255,255,0.04)}
+    .controls{display:flex; gap:8px; flex-wrap:wrap}
+    button{background:transparent; border:1px solid rgba(255,255,255,0.08); color:var(--text); padding:8px 12px; border-radius:10px; cursor:pointer}
+    button.primary{border-color:rgba(110,231,255,.6)}
+    .stats{display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:10px}
+    .stat{background:rgba(255,255,255,0.02); padding:8px; border-radius:10px; font-size:14px}
+    .board-wrap{position:relative}
+    .board{height:640px; border-radius:18px; padding:16px; display:grid; grid-template-columns:repeat(10,1fr); grid-template-rows:repeat(10,1fr); gap:8px; border:1px solid rgba(255,255,255,0.04); background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00))}
+    .tile{border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:700; position:relative}
+    .tile.edge{background:rgba(110,231,255,0.03); border:1px solid rgba(110,231,255,0.08)}
+    .tile.center{background:rgba(255,255,255,0.01); border:1px dashed rgba(255,255,255,0.02)}
+    .label{position:absolute; right:8px; bottom:6px; font-size:11px; color:var(--muted); font-weight:700}
+    .icon{font-size:18px}
+    .token{width:30px; height:30px; border-radius:50%; display:grid; place-items:center; background:linear-gradient(180deg,var(--accent),var(--accent2)); border:2px solid #fff}
+    .dice{display:flex; gap:10px; align-items:center}
+    .die{width:46px; height:46px; display:grid; place-items:center; background:#fff; color:#111; border-radius:8px; font-weight:800}
+    dialog{border:none;border-radius:12px;padding:0;overflow:hidden}
+    dialog::backdrop{background:rgba(0,0,0,0.6)}
+    .modal{background:#fff;color:#111;min-width:320px}
+    .modal header{background:#111;color:#fff;padding:12px}
+    .modal .content{padding:12px}
+    .q-option{padding:10px;border-radius:8px;border:1px solid #ddd;margin-bottom:8px;cursor:pointer}
+    .q-option.correct{background:#eaffef;border-color:#3bb273}
+    .q-option.wrong{background:#fff0f0;border-color:#e53e3e}
+    .toast{position:fixed;right:16px;bottom:16px;background:#111;padding:10px;border-radius:10px;color:#fff;opacity:0;transform:translateY(12px)}
+    .toast.show{opacity:1;transform:none;transition:all .18s}
+    footer{color:var(--muted);margin-top:12px;font-size:13px}
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Benopoly — Rock & Goal</h1>
+      <div style="color:var(--muted);font-size:13px">A personalised Father’s Day game — from Anna & Alexandra.</div>
+    </div>
+    <div class="dice">
+      <div id="die" class="die">🎲</div>
+      <div style="font-size:12px;color:var(--muted)">Press <b>R</b> to roll</div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <aside class="panel">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="controls">
+          <button id="rollBtn" class="primary">Roll Dice</button>
+          <button id="drawBtn">Draw Card</button>
+          <button id="helpBtn">How to play</button>
+          <button id="resetBtn">Reset</button>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><div style="color:var(--muted);font-size:12px">Position</div><div id="posLabel" style="font-weight:800">Start</div></div>
+          <div class="stat"><div style="color:var(--muted);font-size:12px">Tickets</div><div id="tickets">0</div></div>
+          <div class="stat"><div style="color:var(--muted);font-size:12px">Goals</div><div id="goals">0</div></div>
+          <div class="stat"><div style="color:var(--muted);font-size:12px">Songs</div><div id="songs">0</div></div>
+        </div>
+
+        <div style="margin-top:8px">
+          <div style="color:var(--muted);font-size:13px;margin-bottom:6px">Top of deck</div>
+          <div id="deckPreview" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        </div>
+
+        <div style="color:var(--muted);font-size:12px;margin-top:8px">Tip: Found the code in the canvas file. Edit questions under <code>/* EDIT TRIVIA BELOW */</code>.</div>
+      </div>
+    </aside>
+
+    <main class="board-wrap">
+      <section id="board" class="board"></section>
+    </main>
+  </div>
+
+  <footer>Win by reaching the 🎤 Concert. Alexandra can give a helpful hint if you draw her card. Have fun!</footer>
+
+  <dialog id="modal"><div class="modal"><header><span id="modalTitle"></span></header><div class="content" id="modalContent"></div></div></dialog>
+  <div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  // ========= EDIT TRIVIA BELOW (easy to customise) =========
+  // Each item: {q: 'Question', a: ['A','B','C'], c: indexOfCorrect (0-based), reward: {type:'tickets'|'songs'|'goals'|'move', value:1} }
+
+  const trivia = {
+    beer: [
+      {q: 'What chemical family in hops is primarily responsible for bitterness?', a:['Polyphenols', 'Alpha acids (humulone)', 'Esters'], c:1, reward:{type:'tickets',value:1}},
+      {q: 'Which brewery claims the title of world\'s oldest, continuously operating (founded ~1040)?', a:['Weihenstephan (Germany)','Guinness (Ireland)','Trappist Westvleteren (Belgium)'], c:0, reward:{type:'tickets',value:1}},
+      {q: 'Which fermentation method is used for traditional lambic beers?', a:['Spontaneous wild-yeast fermentation','Controlled top fermentation','Kettle souring'], c:0, reward:{type:'tickets',value:1}},
+      {q: 'Which style typically reaches the highest ABV?', a:['Pilsner','Barleywine','Session IPA'], c:1, reward:{type:'tickets',value:1}},
+      {q: 'What is the purpose of the sparge step in brewing?', a:['Sanitize the wort','Rinse sugars from the grain bed','Cool the wort quickly'], c:1, reward:{type:'tickets',value:1}},
+      {q: 'Which gas is often used to create the creamy head in stouts like Guinness?', a:['Carbon dioxide','Nitrogen','Helium'], c:1, reward:{type:'tickets',value:1}},
+      {q: 'Which country consumes the most beer per capita?', a:['Czech Republic','Germany','Ireland'], c:0, reward:{type:'tickets',value:1}},
+      {q: 'What does IBU measure?', a:['Alcohol strength','Bitterness intensity','Carbonation level'], c:1, reward:{type:'tickets',value:1}},
+      {q: 'Which malt type gives beers a chocolate or coffee note?', a:['Pilsner malt','Chocolate/roasted malt','Wheat malt'], c:1, reward:{type:'tickets',value:1}},
+      {q: 'Name the 1516 German law that regulated beer ingredients.', a:['Bierordnung','Reinheitsgebot','BrauGesetz'], c:1, reward:{type:'tickets',value:1}}
+    ],
+
+    football: [
+      {q: 'Who holds the record for most World Cup goals?', a:['Ronaldo Nazario','Miroslav Klose','Gerd Müller'], c:1, reward:{type:'goals',value:1}},
+      {q: 'Who scored the "Hand of God" goal in 1986?', a:['Diego Maradona','Gary Lineker','Zinedine Zidane'], c:0, reward:{type:'tickets',value:1}},
+      {q: 'Which club has won the Champions League three times in a row (multiple eras)?', a:['AC Milan','Real Madrid','Liverpool'], c:1, reward:{type:'tickets',value:1}},
+      {q: 'Which African nation first reached the World Cup quarter-finals (1990)?', a:['Cameroon','Nigeria','Senegal'], c:0, reward:{type:'tickets',value:1}},
+      {q: 'Who has the most Ballon d\'Or awards?', a:['Cristiano Ronaldo','Lionel Messi','Johan Cruyff'], c:1, reward:{type:'tickets',value:1}},
+      {q: 'What does the style "tiki-taka" emphasise?', a:['Long balls','Short passing & possession','Overlapping fullbacks'], c:1, reward:{type:'tickets',value:1}},
+      {q: 'Which stadium is nicknamed the "Theatre of Dreams"?', a:['Anfield','Old Trafford','Santiago Bernabéu'], c:1, reward:{type:'tickets',value:1}},
+      {q: 'Which Brazilian legend was famed alongside Pelé for dribbling skills?', a:['Zico','Garrincha','Ronaldo'], c:1, reward:{type:'tickets',value:1}},
+      {q: 'Who won the first Premier League season (1992–93)?', a:['Arsenal','Manchester United','Blackburn Rovers'], c:1, reward:{type:'tickets',value:1}},
+      {q: 'What is the currently allowed maximum number of substitutions in most competitions?', a:['3','5','Unlimited'], c:1, reward:{type:'tickets',value:1}}
+    ],
+
+    rock: [
+      {q: 'Which guitarist owned the Fender Strat nicknamed "Blackie"?', a:['Eric Clapton','Jeff Beck','Jimmy Page'], c:0, reward:{type:'songs',value:1}},
+      {q: 'Who released the 1973 album "Dark Side of the Moon"?', a:['Pink Floyd','Led Zeppelin','Deep Purple'], c:0, reward:{type:'songs',value:1}},
+      {q: 'Who shares the dual guitar solo on "Hotel California"?', a:['Joe Walsh & Don Felder','Eric Clapton & George Harrison','Slash & Axl Rose'], c:0, reward:{type:'songs',value:1}},
+      {q: 'Which left-handed guitar icon famously played a right-handed guitar flipped over?', a:['Jimi Hendrix','Carlos Santana','Stevie Ray Vaughan'], c:0, reward:{type:'songs',value:1}},
+      {q: 'Where did grunge originate in the early 1990s?', a:['Seattle','Manchester','Los Angeles'], c:0, reward:{type:'songs',value:1}},
+      {q: 'Which album contains "Back in Black"?', a:['Back in Black','Highway to Hell','For Those About to Rock'], c:0, reward:{type:'songs',value:1}},
+      {q: 'What was unique about Eddie Van Halen\'s Frankenstrat?', a:['It had 8 strings','It mixed parts from different guitars','It was completely acoustic'], c:1, reward:{type:'songs',value:1}},
+      {q: 'What absurd amp joke is central to "This Is Spinal Tap"?', a:['They used vacuum tubes','The amps go to 11','They tuned to 432Hz'], c:1, reward:{type:'songs',value:1}},
+      {q: 'Which band once held the record for one of the loudest concerts?', a:['The Who','The Beatles','The Rolling Stones'], c:0, reward:{type:'songs',value:1}},
+      {q: 'Who is often called the Godmother of Rock and influenced gospel & early rock?', a:['Sister Rosetta Tharpe','Bessie Smith','Ma Rainey'], c:0, reward:{type:'songs',value:1}}
+    ],
+
+    // Alexandra's category — you can change answers to match Alex on the day via the canvas file
+    alex: [
+      {q: 'What is Alexandra\'s favourite show right now?', a:['K-pop Demon Hunters','Peppa Pig','Bluey'], c:0, reward:{type:'tickets',value:2}},
+      {q: 'Who is Alexandra\'s best friend at school?', a:['Sophia','Mia','Ella'], c:0, reward:{type:'tickets',value:1}},
+      {q: 'What is the name of Alexandra\'s cousin?', a:['Elle','Lucy','Zoe'], c:0, reward:{type:'tickets',value:1}},
+      {q: 'How old is Alexandra?', a:['5','6','7'], c:1, reward:{type:'tickets',value:1}},
+      {q: 'Which dance does Alexandra like?', a:['Ballet','Hip-hop','Tap'], c:0, reward:{type:'tickets',value:1}},
+      {q: 'What snack might Alexandra pick?', a:['Ice cream','Broccoli','Sardines'], c:0, reward:{type:'tickets',value:1}},
+      {q: 'Who gives the best cuddles?', a:['Mum Anna','Dad Ben','Alexandra'], c:1, reward:{type:'tickets',value:1}},
+      {q: 'What is the name of the game she\'s helping make for Dad?', a:['Benopoly','Daddy Town','Benopoly (alternate)'], c:0, reward:{type:'tickets',value:2}},
+      {q: 'Which cousin does Alexandra like to play with?', a:['Elle','Tom','Sam'], c:0, reward:{type:'tickets',value:1}},
+      {q: 'Open question: What\'s Dad\'s favourite thing to do with Alex?', a:['(Any answer)'], c:0, reward:{type:'tickets',value:2}, open:true}
+    ]
+  };
+
+  // Bonus card deck (fun/humorous)
+  const baseDeck = [
+    {title:'Score a Goal!', text:'Epic strike — move forward 2 and +1 goal.', effect: s=>{ s.move(2); s.goals++ }},
+    {title:'Attend a Rock Concert', text:'Front row energy: +1 song and extra roll.', effect: s=>{ s.songs++; s.extraRoll = true }},
+    {title:'Brew Day Perfected', text:'Perfect batch. +1 ticket.', effect: s=>{ s.tickets++ }},
+    {title:'Encore!', text:'Crowd chants for more. Move +3.', effect: s=>{ s.move(3) }},
+    {title:'Friendly Five-a-Side', text:'Alex inspires an assist. +1 goal.', effect: s=>{ s.goals++ }},
+    {title:'Alexandra Hug', rare:true, text:'Alex gives a glitter ticket. +2 tickets and a sweet memory.', effect: s=>{ s.tickets+=2; toast('💖 Alexandra bonus!') }},
+    {title:'Merch Booth', text:'Buy a tee. Move +1.', effect: s=>{ s.move(1) }},
+    {title:'Stadium Hot Chips', text:'Fuel up. Next roll +1.', effect: s=>{ s.nextRollBonus = (s.nextRollBonus||0)+1 }},
+    {title:'Crowd Surf', rare:true, text:'Surf to the front of the queue, teleport closer to the concert.', effect: s=>{ s.teleportToType('finish') }},
+    {title:'Guitar Solo', text:'Nail it — +1 song. Draw again.', effect: s=>{ s.songs++; s.chainDraw = true }}
+  ];
+
+  // ========= STATE =========
+  const tilesCount = 28; // path length
+  const specialMap = {0:{label:'Start',icon:'🏁'},3:{label:'Rock Bar',icon:'🎸',type:'rock'},5:{label:'Soccer',icon:'⚽',type:'football'},7:{label:'Beer Garden',icon:'🍺',type:'beer'},9:{label:'Bonus',icon:'⭐',type:'card'},12:{label:'Guitar Shop',icon:'🎶',type:'rock'},14:{label:'Brewery',icon:'🏭',type:'beer'},16:{label:'Alex\'s Corner',icon:'🌸',type:'alex'},18:{label:'Penalty Kick',icon:'🥅',type:'minigame'},20:{label:'Mystery Pub',icon:'🍻',type:'card'},22:{label:'Record Store',icon:'💿',type:'rock'},25:{label:'Rock Concert',icon:'🎤',type:'finish'}};
+
+  const state = { pos:0, tickets:0, goals:0, songs:0, nextRollBonus:0, extraRoll:false, chainDraw:false, deck:shuffle([...baseDeck]), usedAlexHint:false };
+
+  // audio
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function beep(freq=600, t=0.08, type='sine', vol=0.08){ try{ const o=audioCtx.createOscillator(); const g=audioCtx.createGain(); o.type=type; o.frequency.value=freq; g.gain.value=vol; o.connect(g); g.connect(audioCtx.destination); o.start(); setTimeout(()=>o.stop(), t*1000);}catch(e){} }
+  function chord(){ beep(440,0.12,'square',0.06); setTimeout(()=>beep(554,0.12,'square',0.06),80); setTimeout(()=>beep(659,0.12,'square',0.06),160); }
+  function sad(){ beep(330,0.12,'sawtooth',0.06); setTimeout(()=>beep(262,0.12,'sawtooth',0.06),120); }
+
+  // DOM refs
+  const boardEl = document.getElementById('board'); const posLabel = document.getElementById('posLabel'); const ticketsEl = document.getElementById('tickets'); const goalsEl = document.getElementById('goals'); const songsEl = document.getElementById('songs'); const deckPreview = document.getElementById('deckPreview'); const rollBtn = document.getElementById('rollBtn'); const drawBtn = document.getElementById('drawBtn'); const resetBtn = document.getElementById('resetBtn'); const helpBtn = document.getElementById('helpBtn'); const dieEl = document.getElementById('die'); const modal = document.getElementById('modal'); const modalTitle = document.getElementById('modalTitle'); const modalContent = document.getElementById('modalContent'); const toastEl = document.getElementById('toast');
+
+  // build board grid (10x10 with perimeter path)
+  const coords = perimeterCoords(10,10); const tileRefs = [];
+  for(let i=0;i<100;i++){ const tile=document.createElement('div'); tile.className='tile '+(coords.indexMap.has(i)?'edge':'center'); if(coords.indexMap.has(i)){ const pathIndex=coords.indexMap.get(i); const spec=specialMap[pathIndex]; tile.dataset.index=pathIndex; const icon=document.createElement('div'); icon.className='icon'; icon.textContent = spec? spec.icon : '·'; const label=document.createElement('div'); label.className='label'; label.textContent = spec? spec.label : pathIndex; tile.appendChild(icon); tile.appendChild(label);} boardEl.appendChild(tile); tileRefs.push(tile); }
+
+  // token
+  const token = document.createElement('div'); token.className='token'; placeToken(0);
+
+  renderDeck(); render();
+
+  // controls
+  rollBtn.addEventListener('click', rollDice); drawBtn.addEventListener('click', drawCard); resetBtn.addEventListener('click', ()=>{ Object.assign(state,{pos:0,tickets:0,goals:0,songs:0,nextRollBonus:0,extraRoll:false,chainDraw:false,deck:shuffle([...baseDeck]),usedAlexHint:false}); placeToken(0); render(); toast('Reset');}); helpBtn.addEventListener('click', showHelp);
+  document.addEventListener('keydown', e=>{ if(e.key.toLowerCase()==='r'){ rollDice(); } if(e.key.toLowerCase()==='d'){ drawCard(); } });
+
+  // turn flow: player (Ben) clicks roll -> dice anim -> move -> land -> resolve tile -> update state -> if extraRoll do again
+
+  function rollDice(){ // ensure audio context resumed (some browsers require it)
+    if(audioCtx.state!=='running') audioCtx.resume(); rollBtn.disabled=true; const base = Math.floor(Math.random()*6)+1; const bonus = state.nextRollBonus||0; state.nextRollBonus=0; const total = Math.min(6, base+bonus); dieEl.classList.remove('rolling'); void dieEl.offsetWidth; dieEl.classList.add('rolling'); dieEl.textContent='🎲'; beep(700,0.08,'square',0.08);
+    setTimeout(()=>{ dieEl.textContent = total; chord(); moveSteps(total).then(()=>{ rollBtn.disabled=false; if(state.extraRoll){ state.extraRoll=false; toast('Bonus roll!'); setTimeout(()=>rollDice(),400); } }); }, 600);
+  }
+
+  function drawCard(){ if(state.deck.length===0) state.deck = shuffle([...baseDeck]); const card = state.deck.shift(); renderDeck(); showCard(card); }
+
+  function moveSteps(steps){ return new Promise(resolve=>{ let left = steps; const t = setInterval(()=>{ state.pos = (state.pos+1)%tilesCount; placeToken(state.pos); beep(420 + left*25, 0.05, 'triangle', 0.04); left--; if(left<=0){ clearInterval(t); setTimeout(()=>{ onLand(); resolve(); },120); } }, 180); }); }
+
+  function onLand(){ const spec = specialMap[state.pos]; render(); if(!spec) return; switch(spec.type){ case 'finish': chord(); showMessage('You made it!','<b>Concert time!</b><br>Your final stats:<br>🎟️ '+state.tickets+' &nbsp; ⚽ '+state.goals+' &nbsp; 🎸 '+state.songs); break; case 'music': runTrivia('rock'); break; case 'football': runTrivia('football'); break; case 'beer': runTrivia('beer'); break; case 'card': drawCard(); break; case 'alex': runTrivia('alex'); break; case 'minigame': kickMiniGame(); break; } }
+
+  function runTrivia(kind){ const pool = trivia[kind]; const item = pool[Math.floor(Math.random()*pool.length)]; modalTitle.textContent = (kind==='alex'?'🌸 Alexandra':'rock'===kind? '🎸 Rock & Guitar': kind==='football'?'⚽ Football':'🍺 Beer') + ' Trivia'; const wrap=document.createElement('div'); const q=document.createElement('div'); q.style.fontWeight='800'; q.style.marginBottom='8px'; q.textContent = item.q; wrap.appendChild(q);
+    if(item.open){ // open answer, accept any answer and award
+      const input=document.createElement('input'); input.type='text'; input.style.width='100%'; input.placeholder='Type your answer here (press submit)'; const btn=document.createElement('button'); btn.textContent='Submit'; btn.style.marginTop='8px'; btn.addEventListener('click', ()=>{ // award
+        applyReward(item.reward); toast('Awarded '+(item.reward.value)+' '+item.reward.type); modal.close(); render(); }); wrap.appendChild(input); wrap.appendChild(btn);
+    } else {
+      item.a.forEach((txt,idx)=>{ const opt=document.createElement('div'); opt.className='q-option'; opt.textContent = txt; opt.addEventListener('click', ()=>{ Array.from(wrap.querySelectorAll('.q-option')).forEach(o=>o.style.pointerEvents='none'); if(idx===item.c){ opt.classList.add('correct'); chord(); applyReward(item.reward); toast('Correct!'); } else { opt.classList.add('wrong'); sad(); toast('Not quite'); }
+            setTimeout(()=>{ modal.close(); render(); },700);
+      }); wrap.appendChild(opt); });
+    }
+    modalContent.innerHTML=''; modalContent.appendChild(wrap); modal.showModal(); }
+
+  function applyReward(reward){ if(!reward) return; switch(reward.type){ case 'tickets': state.tickets += reward.value; break; case 'songs': state.songs += reward.value; break; case 'goals': state.goals += reward.value; break; case 'move': state.move(reward.value); break; } }
+
+  function showCard(card){ modalTitle.textContent = card.title; const wrap=document.createElement('div'); const p=document.createElement('p'); p.innerHTML = card.text; const btn=document.createElement('button'); btn.className='primary'; btn.textContent='Use card'; btn.addEventListener('click', ()=>{ card.effect(api); modal.close(); render(); if(state.chainDraw){ state.chainDraw=false; drawCard(); } }); wrap.appendChild(p); wrap.appendChild(btn); modalContent.innerHTML=''; modalContent.appendChild(wrap); modal.showModal(); }
+
+  function kickMiniGame(){ modalTitle.textContent='⚽ Penalty Kick — Time the hit'; const wrap=document.createElement('div'); wrap.innerHTML=`<p>Click <b>KICK</b> when the dark meter is inside the green zone.</p><div style="height:16px;background:#eee;border-radius:8px;position:relative;overflow:hidden;margin:8px 0"><div style="position:absolute;left:42%;width:16%;height:100%;background:rgba(72,224,124,0.35)"></div><div id="needle" style="position:absolute;left:0;width:12%;height:100%;background:#111;border-radius:8px"></div></div><div style="display:flex;gap:8px;align-items:center"><button id="kickBtn" class="primary">KICK</button><span id="kickMsg" style="font-weight:700">3 attempts</span></div>`; modalContent.innerHTML=''; modalContent.appendChild(wrap); modal.showModal(); let attempts=3; const needle = wrap.querySelector('#needle'); let anim = null; let pos=0; let dir=1; anim = setInterval(()=>{ pos += dir*6; if(pos>88){ pos=88; dir=-1 } if(pos<0){ pos=0; dir=1 } needle.style.left = pos+'%'; },60);
+    wrap.querySelector('#kickBtn').addEventListener('click', ()=>{ attempts--; const zoneLeft = 42; const zoneRight = 58; const nLeft = pos; const nRight = pos+12; const msg = wrap.querySelector('#kickMsg'); if(nLeft>=zoneLeft && nRight<=zoneRight+18){ chord(); toast('Goal! +1 goal & +1 move'); state.goals++; state.move(1); clearInterval(anim); modal.close(); render(); } else { sad(); toast('Saved!'); if(attempts<=0){ clearInterval(anim); modal.close(); render(); } else { msg.textContent = attempts+' attempts'; } } }); }
+
+  function showHelp(){ showMessage('How to play',`<ul><li>Click <b>Roll Dice</b> or press <b>R</b> to roll and move.</li><li>Land on themed tiles to answer trivia or draw cards.</li><li>Correct answers give tickets, songs, goals or movement.</li><li>Reach the <b>Rock Concert 🎤</b> to win. Alexandra cards are kind and fun.</li></ul>`); }
+
+  function showMessage(title, html){ modalTitle.textContent = title; modalContent.innerHTML = '<div>'+html+'</div>'; modal.showModal(); }
+
+  function placeToken(pathIndex){ const cur = boardEl.querySelector('.token'); if(cur) cur.remove(); const gridIndex = coords.list[pathIndex]; const tile = boardEl.children[gridIndex]; tile.appendChild(token); }
+
+  function render(){ posLabel.textContent = specialMap[state.pos]?.label || state.pos; ticketsEl.textContent = state.tickets; goalsEl.textContent = state.goals; songsEl.textContent = state.songs; }
+
+  function renderDeck(){ deckPreview.innerHTML=''; state.deck.slice(0,6).forEach(c=>{ const chip = document.createElement('div'); chip.textContent = (c.rare? '💖 ':'') + c.title; chip.style.padding='6px 8px'; chip.style.borderRadius='999px'; chip.style.background='rgba(255,255,255,0.03)'; chip.style.border='1px solid rgba(255,255,255,0.06)'; deckPreview.appendChild(chip); }); if(state.deck.length>6){ const more = document.createElement('div'); more.textContent = '+'+(state.deck.length-6)+' more'; more.style.padding='6px 8px'; more.style.borderRadius='999px'; more.style.background='rgba(255,255,255,0.02)'; more.style.border='1px solid rgba(255,255,255,0.06)'; deckPreview.appendChild(more); } }
+
+  // API for cards
+  const api = { move(n){ state.move(n); }, teleportToType(type){ for(let i=1;i<tilesCount;i++){ const idx=(state.pos+i)%tilesCount; if(specialMap[idx]?.type===type || specialMap[idx]?.label?.toLowerCase().includes(type)){ state.pos = idx; placeToken(state.pos); onLand(); break; } } } };
+  state.move = function(n){ state.pos = (state.pos + n)%tilesCount; placeToken(state.pos); onLand(); };
+
+  // helpers
+  function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]] } return a }
+  function toast(msg){ toastEl.textContent = msg; toastEl.classList.add('show'); setTimeout(()=>toastEl.classList.remove('show'),1500) }
+  function perimeterCoords(rows, cols){ const path=[]; for(let c=0;c<cols;c++) path.push([0,c]); for(let r=1;r<rows;r++) path.push([r,cols-1]); for(let c=cols-2;c>=0;c--) path.push([rows-1,c]); for(let r=rows-2;r>0;r--) path.push([r,0]); const picks=[]; for(let i=0;i<tilesCount;i++){ picks.push(Math.round(i*(path.length/tilesCount))%path.length); } const chosen=[]; const seen=new Set(); for(const p of picks){ if(!seen.has(p)){ seen.add(p); chosen.push(p); } } for(let i=0;i<path.length && chosen.length<tilesCount;i++){ if(!seen.has(i)){ seen.add(i); chosen.push(i); } } chosen.length = tilesCount; const list = []; const indexMap = new Map(); chosen.forEach((pi, idx)=>{ const [r,c] = path[pi]; const gridIndex = r*cols + c; list[idx] = gridIndex; indexMap.set(gridIndex, idx); }); return {list, indexMap}; }
+
+  function intersects(a,b){ return !(a.right<b.left || a.left>b.right || a.bottom<b.top || a.top>b.bottom) }
+
+  // initial render
+  render();
+
+})();
+</script>
+</body>
+</html>
